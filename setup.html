@@ -54,6 +54,7 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
   <input id="meds" placeholder="Rutin İlaçlar">
   <input id="allergy" placeholder="Alerjiler">
   <input id="emergency" placeholder="Acil Kişi Telefon">
+  <input id="note" placeholder="Not (isteğe bağlı)">
 
   <button id="saveBtn" onclick="save()">Bilgileri Kaydet</button>
   <div id="status" class="small"></div>
@@ -75,6 +76,7 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
       meds: "Rutin İlaçlar",
       allergy: "Alerjiler",
       emergency: "Acil Kişi Telefon",
+      note: "Not (isteğe bağlı)",
       save: "Bilgileri Kaydet",
       saving: "Kaydediliyor...",
       saved: "✅ Bilgiler kaydedildi",
@@ -94,6 +96,7 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
       meds: "Medications",
       allergy: "Allergies",
       emergency: "Emergency Phone",
+      note: "Note (optional)",
       save: "Save Information",
       saving: "Saving...",
       saved: "✅ Saved successfully",
@@ -113,6 +116,7 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
       meds: "Medikamente",
       allergy: "Allergien",
       emergency: "Notfall-Telefon",
+      note: "Hinweis (optional)",
       save: "Speichern",
       saving: "Wird gespeichert...",
       saved: "✅ Erfolgreich gespeichert",
@@ -132,6 +136,7 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
       meds: "Лекарства",
       allergy: "Аллергии",
       emergency: "Телефон для связи",
+      note: "Примечание (необязательно)",
       save: "Сохранить",
       saving: "Сохранение...",
       saved: "✅ Сохранено",
@@ -182,6 +187,7 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
     document.getElementById("meds").placeholder = t.meds
     document.getElementById("allergy").placeholder = t.allergy
     document.getElementById("emergency").placeholder = t.emergency
+    document.getElementById("note").placeholder = t.note
     document.getElementById("saveBtn").innerText = t.save
 
     // blood default option text
@@ -222,7 +228,8 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
       illness: document.getElementById("illness").value.trim(),
       meds: document.getElementById("meds").value.trim(),
       allergy: document.getElementById("allergy").value.trim(),
-      emergency: document.getElementById("emergency").value.trim()
+      emergency: document.getElementById("emergency").value.trim(),
+      note: document.getElementById("note").value.trim()
     }
 
     try{
