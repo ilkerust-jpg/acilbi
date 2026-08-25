@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Back Me – Kayıp Eşya Bilgi Girişi</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@18.1.1/build/css/intlTelInput.css">
+<style>
+body{font-family:system-ui;background:#f4f4f4;margin:0;padding:18px}
+.card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+input,select,button{width:100%;padding:12px;margin-top:10px;font-size:16px;border-radius:8px;border:1px solid #ccc}
+button{background:#111;color:#fff;border:none;font-weight:600}
+button:disabled{opacity:.6}
+.small{font-size:14px;color:#666;margin-top:10px}
+.ok{color:green}
+.err{color:red}
+label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2 id="hTitle">🔎 Kayıp Eşya Bilgi Girişi</h2>
+  <div id="hDesc" class="small">Eşyanız kaybolursa bulan kişinin size ulaşabilmesi için bilgileri doldurun</div>
+
+  <!-- Dil seçimi -->
+  <label id="lblLang" for="lang">Dil</label>
+  <select id="lang">
+    <option value="tr">Türkçe (TR)</option>
+    <option value="en">English (EN)</option>
+    <option value="de">Deutsch (DE)</option>
+    <option value="ru">Русский (RU)</option>
+  </select>
+
+  <input id="ownerPass" placeholder="Kutudan çıkan sahip şifresi">
+  <input id="contactName" placeholder="İletişim Adı (örn. Ahmet'in çantası)">
+  <input id="phone" type="tel" placeholder="Telefon Numarası">
+  <input id="note" placeholder="Not (isteğe bağlı)">
+
+  <button id="saveBtn" onclick="save()">Bilgileri Kaydet</button>
+  <div id="status" class="small"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@18.1.1/build/js/intlTelInput.min.js"></script>
+<script>
+  // ---- ÇEVİRİ SÖZLÜĞÜ ----
+  const I18N = {
+    tr: {
+      title: "🔎 Kayıp Eşya Bilgi Girişi",
+      desc: "Eşyanız kaybolursa bulan kişinin size ulaşabilmesi için bilgileri doldurun",
+      lang: "Dil",
+      ownerPass: "Kutudan çıkan sahip şifresi",
+      contactName: "İletişim Adı (örn. Ahmet'in çantası)",
+      phone: "Telefon Numarası",
+      note: "Not (isteğe bağlı)",
+      save: "Bilgileri Kaydet",
+      saving: "Kaydediliyor...",
+      saved: "✅ Bilgiler kaydedildi",
+      idMissing: "ID bulunamadı",
+      netErr: "Bağlantı hatası",
+      invalidPhone: "Geçerli bir telefon numarası girin (ülke bayrağını kontrol edin)"
+    },
+    en: {
+      title: "🔎 Lost Item Information",
+      desc: "Fill in the details so whoever finds your item can reach you",
+      lang: "Language",
+      ownerPass: "Owner password (from the box)",
+      contactName: "Contact Label (e.g. Ahmet's bag)",
+      phone: "Phone Number",
+      note: "Note (optional)",
+      save: "Save Information",
+      saving: "Saving...",
+      saved: "✅ Saved successfully",
+      idMissing: "ID not found",
+      netErr: "Network error",
+      invalidPhone: "Please enter a valid phone number (check the country flag)"
+    },
+    de: {
+      title: "🔎 Angaben zum verlorenen Gegenstand",
+      desc: "Füllen Sie die Angaben aus, damit der Finder Sie erreichen kann",
+      lang: "Sprache",
+      ownerPass: "Besitzer-Passwort (aus der Box)",
+      contactName: "Kontaktbezeichnung (z.B. Ahmets Tasche)",
+      phone: "Telefonnummer",
+      note: "Hinweis (optional)",
+      save: "Speichern",
+      saving: "Wird gespeichert...",
+      saved: "✅ Erfolgreich gespeichert",
+      idMissing: "ID nicht gefunden",
+      netErr: "Netzwerkfehler",
+      invalidPhone: "Bitte eine gültige Telefonnummer eingeben (Länderflagge prüfen)"
+    },
+    ru: {
+      title: "🔎 Данные о потерянной вещи",
+      desc: "Заполните данные, чтобы нашедший мог с вами связаться",
+      lang: "Язык",
+      ownerPass: "Пароль владельца (из коробки)",
+      contactName: "Метка контакта (напр. сумка Ахмета)",
+      phone: "Номер телефона",
+      note: "Примечание (необязательно)",
+      save: "Сохранить",
+      saving: "Сохранение...",
+      saved: "✅ Сохранено",
+      idMissing: "ID не найден",
+      netErr: "Ошибка сети",
+      invalidPhone: "Введите корректный номер телефона (проверьте флаг страны)"
+    }
+  }
+
+  // ---- ID ----
+  const params = new URLSearchParams(location.search)
+  const id = params.get("id")
+
+  // ---- Dil tahmini ----
+  function guessLang(){
+    const q = (params.get("lang")||"").toLowerCase()
+    if (["tr","en","de","ru"].includes(q)) return q
+
+    const al = (navigator.language || "tr").toLowerCase()
+    if (al.startsWith("de")) return "de"
+    if (al.startsWith("ru")) return "ru"
+    if (al.startsWith("en")) return "en"
+    return "tr"
+  }
+
+  const langSelect = document.getElementById("lang")
+  langSelect.value = guessLang()
+
+  // ---- Telefon: ülke bayrağı + otomatik format/doğrulama (intl-tel-input) ----
+  const LANG_TO_COUNTRY = { tr: "tr", en: "us", de: "de", ru: "ru" }
+  const initialCountry = LANG_TO_COUNTRY[langSelect.value] || "tr"
+
+  const itiPhone = window.intlTelInput(document.getElementById("phone"), {
+    initialCountry: initialCountry,
+    preferredCountries: ["tr", "us", "gb", "de", "ru"],
+    separateDialCode: true,
+    utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@18.1.1/build/js/utils.js"
+  })
+
+  // typed varsa geçerliliğini kontrol eder, E.164 formatında ("+905055552525") döner
+  function checkPhone(iti) {
+    const typed = iti.getNumber()
+    if (!typed) return { ok: true, value: "" }
+    const validResult = iti.isValidNumber()
+    if (validResult === false) return { ok: false, value: typed }
+    return { ok: true, value: typed }
+  }
+
+  function applyLang(code){
+    const t = I18N[code] || I18N.tr
+
+    document.documentElement.lang = code
+    document.getElementById("hTitle").innerText = t.title
+    document.getElementById("hDesc").innerText  = t.desc
+    document.getElementById("lblLang").innerText = t.lang
+
+    document.getElementById("ownerPass").placeholder = t.ownerPass
+    document.getElementById("contactName").placeholder = t.contactName
+    document.getElementById("phone").placeholder = t.phone
+    document.getElementById("note").placeholder = t.note
+    document.getElementById("saveBtn").innerText = t.save
+  }
+
+  // ilk uygulama
+  applyLang(langSelect.value)
+
+  // değişince uygula
+  langSelect.addEventListener("change", () => applyLang(langSelect.value))
+
+  async function save(){
+    const status = document.getElementById("status")
+    const btn = document.getElementById("saveBtn")
+    const code = langSelect.value
+    const t = I18N[code] || I18N.tr
+
+    if(!id){
+      status.className="small err"
+      status.innerText = t.idMissing
+      return
+    }
+
+    btn.disabled = true
+    status.className="small"
+    status.innerText = t.saving
+
+    const phoneResult = checkPhone(itiPhone)
+
+    if(!phoneResult.ok){
+      status.className="small err"
+      status.innerText = t.invalidPhone
+      btn.disabled = false
+      return
+    }
+
+    const data = {
+      lang: code,
+      ownerPass: document.getElementById("ownerPass").value.trim(),
+      contactName: document.getElementById("contactName").value.trim(),
+      phone: phoneResult.value,
+      note: document.getElementById("note").value.trim()
+    }
+
+    try{
+      const res = await fetch("https://acilbi.net/save?id="+id,{
+        method:"POST",
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+      })
+
+      const text = await res.text()
+
+      if(res.ok){
+        status.className="small ok"
+        status.innerText = t.saved
+      }else{
+        status.className="small err"
+        status.innerText = text || "Error"
+      }
+    }catch(e){
+      status.className="small err"
+      status.innerText = t.netErr
+    }
+
+    btn.disabled = false
+  }
+</script>
+
+</body>
+</html>
