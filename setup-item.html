@@ -126,26 +126,6 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
   const langSelect = document.getElementById("lang")
   langSelect.value = guessLang()
 
-  // ---- Telefon: ülke bayrağı + otomatik format/doğrulama (intl-tel-input) ----
-  const LANG_TO_COUNTRY = { tr: "tr", en: "us", de: "de", ru: "ru" }
-  const initialCountry = LANG_TO_COUNTRY[langSelect.value] || "tr"
-
-  const itiPhone = window.intlTelInput(document.getElementById("phone"), {
-    initialCountry: initialCountry,
-    preferredCountries: ["tr", "us", "gb", "de", "ru"],
-    separateDialCode: true,
-    utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@18.1.1/build/js/utils.js"
-  })
-
-  // typed varsa geçerliliğini kontrol eder, E.164 formatında ("+905055552525") döner
-  function checkPhone(iti) {
-    const typed = iti.getNumber()
-    if (!typed) return { ok: true, value: "" }
-    const validResult = iti.isValidNumber()
-    if (validResult === false) return { ok: false, value: typed }
-    return { ok: true, value: typed }
-  }
-
   function applyLang(code){
     const t = I18N[code] || I18N.tr
 
@@ -161,11 +141,41 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
     document.getElementById("saveBtn").innerText = t.save
   }
 
-  // ilk uygulama
+  // ilk uygulama — dil her zaman, telefon kütüphanesi ne olursa olsun çalışır
   applyLang(langSelect.value)
 
   // değişince uygula
   langSelect.addEventListener("change", () => applyLang(langSelect.value))
+
+  // ---- Telefon: ülke bayrağı + otomatik format/doğrulama (intl-tel-input) ----
+  // Kütüphane herhangi bir sebeple (CDN, ağ, engelleyici vb.) yüklenemezse
+  // try/catch bunu yakalar; itiPhone null kalır ve sistem doğrulamasız ama
+  // çalışır moda düşer — sayfanın geri kalanı asla kilitlenmez.
+  let itiPhone = null
+  try {
+    const LANG_TO_COUNTRY = { tr: "tr", en: "us", de: "de", ru: "ru" }
+    const initialCountry = LANG_TO_COUNTRY[langSelect.value] || "tr"
+
+    itiPhone = window.intlTelInput(document.getElementById("phone"), {
+      initialCountry: initialCountry,
+      preferredCountries: ["tr", "us", "gb", "de", "ru"],
+      separateDialCode: true,
+      utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@18.1.1/build/js/utils.js"
+    })
+  } catch (e) {
+    console.error("Telefon doğrulama kütüphanesi yüklenemedi, doğrulamasız devam ediliyor:", e)
+  }
+
+  // typed varsa geçerliliğini kontrol eder, E.164 formatında ("+905055552525") döner
+  // iti yoksa (kütüphane yüklenemediyse) inputun ham değerini olduğu gibi kabul eder
+  function checkPhone(iti, inputEl) {
+    if (!iti) return { ok: true, value: (inputEl.value || "").trim() }
+    const typed = iti.getNumber()
+    if (!typed) return { ok: true, value: "" }
+    const validResult = iti.isValidNumber()
+    if (validResult === false) return { ok: false, value: typed }
+    return { ok: true, value: typed }
+  }
 
   async function save(){
     const status = document.getElementById("status")
@@ -183,7 +193,7 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
     status.className="small"
     status.innerText = t.saving
 
-    const phoneResult = checkPhone(itiPhone)
+    const phoneResult = checkPhone(itiPhone, document.getElementById("phone"))
 
     if(!phoneResult.ok){
       status.className="small err"
