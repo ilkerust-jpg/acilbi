@@ -15,9 +15,11 @@ button:disabled{opacity:.6}
 .ok{color:green}
 .err{color:red}
 label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
+/* KVKK onayı verilene kadar form gizli */
+body.acb-locked .card{display:none!important}
 </style>
 </head>
-<body>
+<body class="acb-locked">
 
 <div class="card">
   <h2 id="hTitle">📝 Sahip Bilgi Girişi</h2>
@@ -61,6 +63,14 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
   <button id="saveBtn" onclick="save()">Bilgileri Kaydet</button>
   <div id="status" class="small"></div>
 </div>
+
+<!-- KVKK onay modülü -->
+<script src="https://acilbi.net/legal/consent.js" data-kind="person"></script>
+<script>
+  if (!window.AcilbiConsent) {
+    document.body.insertAdjacentHTML("afterbegin", '<div style="background:#fff;padding:16px;border-radius:12px;color:#c62828;font-weight:600">Onay sayfası yüklenemedi, lütfen sayfayı yenileyin.<br>Consent page could not be loaded, please reload.</div>')
+  }
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@18.1.1/build/js/intlTelInput.min.js"></script>
 <script>
@@ -287,6 +297,17 @@ label{display:block;margin-top:10px;font-size:14px;color:#444;font-weight:600}
       emergency: emResult.value,
       emergency2: em2Result.value,
       note: document.getElementById("note").value.trim()
+    }
+
+    // ---- KVKK onay kaydı (şifre ile doğrulanır, /save'den önce) ----
+    const consentErr = window.AcilbiConsent
+      ? await window.AcilbiConsent.submit(id, data.ownerPass, code)
+      : "Onay modülü yüklenemedi, sayfayı yenileyin / Please reload the page"
+    if(consentErr){
+      status.className="small err"
+      status.innerText = consentErr
+      btn.disabled = false
+      return
     }
 
     try{
